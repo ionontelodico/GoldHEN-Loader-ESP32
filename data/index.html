@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>PS4 9.00 · GoldHEN ESP32</title>
+    <style>
+      :root { color-scheme: dark; --bg:#08111f; --card:#111d31; --line:#273958; --text:#eef5ff; --muted:#a9bad2; --ok:#45dc9a; --warn:#ffca68; --accent:#65a8ff; }
+      * { box-sizing:border-box; }
+      body { margin:0; min-height:100vh; background:radial-gradient(circle at top,#172b4d 0,#08111f 48%); color:var(--text); font:17px/1.5 Arial,sans-serif; }
+      main { width:min(760px,92%); margin:0 auto; padding:42px 0 60px; }
+      h1 { margin:0 0 8px; font-size:clamp(30px,6vw,52px); line-height:1.05; }
+      .lead { color:var(--muted); margin:0 0 28px; }
+      .card { background:rgba(17,29,49,.94); border:1px solid var(--line); border-radius:18px; padding:22px; margin:16px 0; box-shadow:0 18px 48px rgba(0,0,0,.25); }
+      .status { display:flex; gap:12px; align-items:center; }
+      .dot { width:14px; height:14px; border-radius:50%; background:var(--warn); box-shadow:0 0 18px currentColor; flex:0 0 auto; }
+      .dot.ok { background:var(--ok); }
+      .status strong { display:block; font-size:20px; }
+      .status small, .muted { color:var(--muted); }
+      .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-top:18px; }
+      .metric { background:#0b1628; border:1px solid var(--line); border-radius:12px; padding:12px; }
+      .metric b { display:block; font-size:20px; }
+      input[type=file] { width:100%; padding:12px; border:1px dashed #5277aa; border-radius:12px; background:#0b1628; color:var(--text); }
+      button,.button { appearance:none; display:inline-block; border:0; border-radius:12px; padding:13px 18px; margin-top:12px; background:var(--accent); color:#061224; font-weight:800; font-size:16px; text-decoration:none; cursor:pointer; }
+      button.secondary { background:#293b57; color:var(--text); margin-left:8px; }
+      .button.start { display:block; text-align:center; font-size:21px; padding:17px; }
+      .button.disabled { opacity:.42; pointer-events:none; }
+      progress { width:100%; height:12px; margin-top:12px; }
+      #message { min-height:26px; color:var(--muted); }
+      code { background:#091424; padding:2px 6px; border-radius:5px; }
+      ol { padding-left:24px; }
+      footer { color:var(--muted); font-size:14px; margin-top:26px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>PS4 9.00</h1>
+      <p class="lead">ESP32-S3 N16R8 offline host · PSFree + Lapse · GoldHEN 2.4b18.10</p>
+
+      <section class="card">
+        <div class="status">
+          <span id="dot" class="dot"></span>
+          <div><strong id="payloadState">Checking payload…</strong><small id="payloadInfo"></small></div>
+        </div>
+        <div class="grid">
+          <div class="metric"><span class="muted">Host firmware</span><b id="hostVersion">—</b></div>
+          <div class="metric"><span class="muted">Detected flash</span><b id="flashSize">—</b></div>
+          <div class="metric"><span class="muted">Detected PSRAM</span><b id="psramSize">—</b></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>1. Upload GoldHEN</h2>
+        <p>Select the official GoldHEN 2.4b18.10 <code>.bin</code> file. It will remain stored in the ESP32 flash.</p>
+        <form id="uploadForm">
+          <input id="payloadFile" name="payload" type="file" accept=".bin,application/octet-stream" required>
+          <progress id="progress" max="100" value="0" hidden></progress>
+          <button type="submit">Upload / replace</button>
+          <button id="deleteButton" class="secondary" type="button">Delete</button>
+        </form>
+        <div id="message"></div>
+      </section>
+
+      <section class="card">
+        <h2>2. Run on PS4</h2>
+        <ol>
+          <li>Connect the PS4 to this ESP32 Wi-Fi network.</li>
+          <li>Open <code>http://10.1.1.1</code> in the PS4 browser.</li>
+          <li>Press the button and keep the page open.</li>
+        </ol>
+        <a id="startButton" class="button start disabled" href="/exploit/">Launch PSFree + Lapse + GoldHEN</a>
+      </section>
+
+      <footer>Fully offline server: it provides no Internet access and cannot update the console.</footer>
+    </main>
+    <script>
+      var state = { payload: false };
+      function mib(bytes) { return (bytes / 1048576).toFixed(bytes < 1048576 ? 2 : 1) + ' MiB'; }
+      function setMessage(text, good) {
+        var node = document.getElementById('message');
+        node.textContent = text;
+        node.style.color = good ? '#45dc9a' : '#ffca68';
+      }
+      function refreshStatus() {
+        fetch('/api/status', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
+          state.payload = !!s.payload_present;
+          document.getElementById('hostVersion').textContent = s.firmware;
+          document.getElementById('flashSize').textContent = mib(s.flash_bytes);
+          document.getElementById('psramSize').textContent = s.psram_ok ? mib(s.psram_bytes) : 'not detected';
+          document.getElementById('payloadState').textContent = state.payload ? 'GoldHEN ready' : 'GoldHEN missing';
+          document.getElementById('payloadInfo').textContent = state.payload ? mib(s.payload_bytes) + ' stored in flash' : 'Upload goldhen.bin before launching';
+          document.getElementById('dot').className = state.payload ? 'dot ok' : 'dot';
+          document.getElementById('startButton').className = state.payload ? 'button start' : 'button start disabled';
+          document.getElementById('deleteButton').disabled = !state.payload;
+        }).catch(function () { setMessage('Unable to read ESP32 status.', false); });
+      }
+      document.getElementById('uploadForm').addEventListener('submit', function (event) {
+        event.preventDefault();
+        var file = document.getElementById('payloadFile').files[0];
+        if (!file) return;
+        var data = new FormData();
+        data.append('payload', file, file.name);
+        var xhr = new XMLHttpRequest();
+        var bar = document.getElementById('progress');
+        bar.hidden = false; bar.value = 0;
+        xhr.upload.onprogress = function (e) { if (e.lengthComputable) bar.value = e.loaded * 100 / e.total; };
+        xhr.onload = function () {
+          bar.hidden = true;
+          if (xhr.status === 200) { setMessage('Payload saved successfully.', true); refreshStatus(); }
+          else { try { setMessage(JSON.parse(xhr.responseText).error, false); } catch (_) { setMessage('Upload failed.', false); } }
+        };
+        xhr.onerror = function () { bar.hidden = true; setMessage('Connection interrupted during upload.', false); };
+        xhr.open('POST', '/api/payload');
+        xhr.send(data);
+      });
+      document.getElementById('deleteButton').addEventListener('click', function () {
+        if (!state.payload || !confirm('Delete goldhen.bin from flash?')) return;
+        fetch('/api/payload', { method: 'DELETE' }).then(function () { setMessage('Payload deleted.', true); refreshStatus(); });
+      });
+      refreshStatus();
+    </script>
+  </body>
+</html>

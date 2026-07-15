@@ -1,0 +1,56 @@
+name: Bug report
+description: Report a reproducible firmware, build, portal, or hardware issue
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: checkboxes
+    attributes:
+      label: Payload safety
+      options:
+        - label: I will not attach GoldHEN, keys, dumps, games, or proprietary payloads.
+          required: true
+
+  - type: input
+    attributes:
+      label: ESP32 board/module
+      description: Include the exact module marking and carrier-board name.
+      placeholder: ESP32-S3-WROOM-1-N16R8
+    validations:
+      required: true
+
+  - type: input
+    attributes:
+      label: PS4 firmware
+      placeholder: "9.00"
+    validations:
+      required: true
+
+  - type: dropdown
+    attributes:
+      label: Installation method
+      options:
+        - Factory image
+        - PlatformIO firmware and LittleFS upload
+        - GitHub Actions artifact
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: Include exact steps, expected behavior, and actual behavior.
+    validations:
+      required: true
+
+  - type: textarea
+    attributes:
+      label: Serial log
+      description: Paste the boot log at 115200 baud. Remove personal paths or identifiers first.
+      render: text
+
+  - type: textarea
+    attributes:
+      label: Additional context
+      description: Include flash/PSRAM values, host OS, screenshots, or other relevant details.

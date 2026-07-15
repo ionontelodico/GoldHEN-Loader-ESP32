@@ -1,0 +1,24 @@
+# Local build environments and outputs
+.pio/
+.tools/
+.venv/
+dist/
+
+# User-supplied payloads and interrupted uploads
+data/goldhen.bin
+*.tmp
+*.part
+
+# Codex/workspace metadata
+.agents/
+.codex/
+
+# Editors, operating systems, and Python caches
+.vscode/
+.idea/
+*.code-workspace
+__pycache__/
+*.py[cod]
+.DS_Store
+Thumbs.db
+desktop.ini
